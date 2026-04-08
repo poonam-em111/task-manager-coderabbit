@@ -87,8 +87,12 @@ include __DIR__ . '/../includes/header.php';
             <?php foreach ($tasks as $task): ?>
                 <tr>
                     <td><?php echo htmlspecialchars($task['title'], ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><?php echo htmlspecialchars($task['status'], ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><?php echo htmlspecialchars((string) $task['due_date'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td>
+                        <span class="badge text-bg-<?php echo $task['status'] === 'completed' ? 'success' : ($task['status'] === 'in_progress' ? 'warning' : 'secondary'); ?>">
+                            <?php echo htmlspecialchars((string) str_replace('_', ' ', $task['status']), ENT_QUOTES, 'UTF-8'); ?>
+                        </span>
+                    </td>
+                    <td><?php echo htmlspecialchars((string) ($task['due_date'] ?: 'N/A'), ENT_QUOTES, 'UTF-8'); ?></td>
                     <td class="text-end">
                         <a href="/task-manager-coderabbit/tasks/edit.php?id=<?php echo (int) $task['id']; ?>" class="btn btn-sm btn-outline-secondary">Edit</a>
                         <a href="/task-manager-coderabbit/tasks/delete.php?id=<?php echo (int) $task['id']; ?>" class="btn btn-sm btn-outline-danger">Delete</a>

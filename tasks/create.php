@@ -19,8 +19,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($title === '') {
         $error = 'Title is required.';
+    } elseif (mb_strlen($title) > 150) {
+        $error = 'Title must be 150 characters or less.';
     } elseif (!in_array($status, ['pending', 'in_progress', 'completed'], true)) {
         $error = 'Invalid status selected.';
+    } elseif ($dueDate !== '' && DateTime::createFromFormat('Y-m-d', $dueDate) === false) {
+        $error = 'Due date must be in YYYY-MM-DD format.';
     } else {
         try {
             $pdo = getDatabaseConnection();
