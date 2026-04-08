@@ -7,11 +7,30 @@ requireLogin();
 
 $tasks = [];
 $error = '';
+$statusFilter = (string) ($_GET['status'] ?? '');
+$search = trim((string) ($_GET['search'] ?? ''));
+
+$allowedStatuses = ['pending', 'in_progress', 'completed'];
+$where = ['user_id = :user_id'];
+$params = ['user_id' => $_SESSION['user_id']];
+
+if (in_array($statusFilter, $allowedStatuses, true)) {
+    $where[] = 'status = :status';
+    $params['status'] = $statusFilter;
+} else {
+    $statusFilter = '';
+}
+
+if ($search !== '') {
+    $where[] = '(title LIKE :search OR description LIKE :search)';
+    $params['search'] = '%' . $search . '%';
+}
 
 try {
     $pdo = getDatabaseConnection();
-    $stmt = $pdo->prepare('SELECT id, title, status, due_date, created_at FROM tasks WHERE user_id = :user_id ORDER BY created_at DESC');
-    $stmt->execute(['user_id' => $_SESSION['user_id']]);
+    $sql = 'SELECT id, title, status, due_date, created_at FROM tasks WHERE ' . implode(' AND ', $where) . ' ORDER BY created_at DESC';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
     $tasks = $stmt->fetchAll();
 } catch (Throwable $e) {
     $error = 'Could not load tasks right now.';
@@ -23,6 +42,28 @@ include __DIR__ . '/../includes/header.php';
     <h1 class="h3 mb-0">My Tasks</h1>
     <a href="/task-manager-coderabbit/tasks/create.php" class="btn btn-primary">Create Task</a>
 </div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="search" class="form-label">Search</label>
+            <input id="search" name="search" class="form-control" value="<?php echo htmlspecialchars($search, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Search title or description">
+        </div>
+        <div class="col-md-4">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="pending" <?php echo $statusFilter === 'pending' ? 'selected' : ''; ?>>Pending</option>
+                <option value="in_progress" <?php echo $statusFilter === 'in_progress' ? 'selected' : ''; ?>>In Progress</option>
+                <option value="completed" <?php echo $statusFilter === 'completed' ? 'selected' : ''; ?>>Completed</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary w-100" type="submit">Filter</button>
+            <a class="btn btn-outline-secondary w-100" href="/task-manager-coderabbit/tasks/list.php">Reset</a>
+        </div>
+    </div>
+</form>
 
 <?php if ($error !== ''): ?>
     <div class="alert alert-danger"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
